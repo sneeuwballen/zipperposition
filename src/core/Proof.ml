@@ -108,6 +108,18 @@ module Rule = struct
   type t = rule
 
   let pp out r = Format.fprintf out "'%s'" r
+
+  (* as a TPTP <single_quoted>: on one line, ['] and [\] behind a backslash *)
+  let pp_tstp out r =
+    let lines = List.map String.trim (String.split_on_char '\n' r) in
+    let escape = function
+      | '\'' -> "\\'"
+      | '\\' -> "\\\\"
+      | c -> String.make 1 c
+    in
+    Format.fprintf out "'%s'"
+      (CCString.flat_map escape (String.concat " " lines))
+
   let name r = r
   let mk name = name
   let mkf fmt = CCFormat.ksprintf ~f:mk fmt
@@ -244,11 +256,11 @@ module Kind = struct
     let pp_step status out (rule, parents) =
       match parents with
       | [] ->
-        Format.fprintf out "inference(@[%a,@ [status(%s)]@])" Rule.pp rule
+        Format.fprintf out "inference(@[%a,@ [status(%s)]@])" Rule.pp_tstp rule
           status
       | _ :: _ ->
-        Format.fprintf out "inference(@[%a,@ [status(%s)],@ [@[%a@]]@])" Rule.pp
-          rule status pp_parents parents
+        Format.fprintf out "inference(@[%a,@ [status(%s)],@ [@[%a@]]@])"
+          Rule.pp_tstp rule status pp_parents parents
     in
     match k with
     | Intro (src, (R_assert | R_goal | R_def | R_decl)) -> Src.pp_tstp out src
