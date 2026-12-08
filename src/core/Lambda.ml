@@ -235,9 +235,16 @@ module Inner = struct
             r_bvars (0, 0)
         in
         if m > 0 then (
-          let args = CCList.take (n - m) args in
+          let args, dropped = CCList.take_drop (n - m) args in
+          (* [hd args] has the type [types of the dropped arguments -> type
+             of t]. Applying the type of [hd] to [args] gives the same type,
+             but it also checks the types of [args], and the unifier calls
+             this function on terms that are well-typed only after its
+             substitution is applied. *)
           let ty =
-            Type.apply_unsafe (Type.of_term_unsafe @@ T.ty_exn hd) args
+            Type.arrow
+              (List.map (fun arg -> Type.of_term_unsafe (T.ty_exn arg)) dropped)
+              (Type.of_term_unsafe (T.ty_exn t))
           in
           m, T.DB.unshift m (T.app ~ty:(ty :> T.t) hd args)
         ) else
