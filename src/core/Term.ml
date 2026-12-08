@@ -471,20 +471,20 @@ module Seq = struct
   let common_contexts a b k =
     let common_arg xs ys =
       let rec aux acc xs ys =
-        match xs with
-        | x :: xs' ->
-          (match ys with
-          | y :: ys' ->
-            if (not (equal x y)) && CCOpt.is_none acc then
-              aux (Some (x, y)) xs' ys'
-            else if equal x y then
-              aux acc xs' ys'
-            else
-              None
-          | _ -> assert false)
+        match xs, ys with
+        | [], [] -> acc
+        | x :: xs', y :: ys' ->
+          if (not (equal x y)) && CCOpt.is_none acc then
+            aux (Some (x, y)) xs' ys'
+          else if equal x y then
+            aux acc xs' ys'
+          else
+            None
         | _ ->
-          assert (CCList.is_empty ys);
-          acc
+          (* different numbers of arguments: a polymorphic symbol can have
+             another number of arguments at another type. Then there is no
+             common context. *)
+          None
       in
       aux None xs ys
     in
