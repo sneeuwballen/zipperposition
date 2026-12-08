@@ -1100,7 +1100,6 @@ let simplify_and_rename ~ctx ~disable_renaming ~preprocess seq =
           let rhs = [ rhs_t ] in
           Stmt.Def_form { vars; lhs; rhs; polarity = `Equiv; as_form }
         ) else (
-          let vars = vars @ new_vars in
           let args = args @ List.map T.var new_vars in
           Stmt.Def_term { vars; id; ty = ty_id; args; rhs; as_form }
         )
@@ -1326,6 +1325,7 @@ let cnf_of_iter ~ctx ?(opts = []) (seq : Stmt.input_t Iter.t) : _ CCVector.t =
         in
         CCVector.push res (Stmt.def ~attrs ~proof l)
       | Stmt.Rewrite d ->
+        let proof = proof_cnf stmt in
         let st_l = conv_def d |> List.map (Stmt.rewrite ~attrs ~proof) in
         CCVector.append_list res st_l
       | Stmt.Data l -> CCVector.push res (Stmt.data ~attrs ~proof l)
@@ -1400,7 +1400,7 @@ let convert seq =
       let vars = List.map (Var.update_ty ~f:(conv_ty ty_ctx)) vars in
       let lhs = SLiteral.map ~f:(conv_t t_ctx) lhs in
       let rhs = List.map (clause_to_fo ~ctx:t_ctx) rhs in
-      let as_form = List.map (fun rhs -> lhs :: rhs) rhs in
+      let as_form = List.map (fun rhs -> SLiteral.negate lhs :: rhs) rhs in
       Stmt.Def_form { vars; lhs; rhs; polarity; as_form }
   in
   let conv_statement st =

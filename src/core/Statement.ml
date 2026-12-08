@@ -887,7 +887,9 @@ module TPTP = struct
     and pp_quant_vars out = function
       | [] -> ()
       | l ->
-        let pp_typedvar out v = fpf out "%a:%a" Var.pp v ppty (Var.ty v) in
+        let pp_typedvar out v =
+          fpf out "%a:%a" Util.pp_var_tstp (Var.to_string v) ppty (Var.ty v)
+        in
         fpf out "![@[%a@]]:@ " (Util.pp_list pp_typedvar) l
     in
     let pp_name = Util.pp_str_tstp in
@@ -955,23 +957,23 @@ module TPTP = struct
       Format.fprintf out "@]"
     | Rewrite d ->
       (match d with
-      | Def_term { id; args; rhs; _ } ->
-        fpf out "@[<2>thf(%a, axiom,((@ %a %s %a) =@ (@[%a@])))@]." pp_name name
-          ID.pp_tstp id
+      | Def_term { vars; id; args; rhs; _ } ->
+        fpf out "@[<2>thf(%a, axiom,(%a((@ %a %s %a) =@ (@[%a@]))))@]." pp_name
+          name pp_quant_vars vars ID.pp_tstp id
           (if CCList.is_empty args then
              ""
            else
              "@")
           (Util.pp_list ~sep:"@ " ppt)
           args ppt rhs
-      | Def_form { lhs; rhs; polarity = pol; _ } ->
+      | Def_form { vars; lhs; rhs; polarity = pol; _ } ->
         let op =
           match pol with
           | `Equiv -> "="
           | `Imply -> "=>"
         in
-        fpf out "@[<2>thf(%a, axiom,@ %a %s@ (@[%a@]))@]." pp_name name
-          (SLiteral.TPTP.pp ppt) lhs op
+        fpf out "@[<2>thf(%a, axiom,@ (%a((%a) %s@ (@[%a@]))))@]." pp_name name
+          pp_quant_vars vars (SLiteral.TPTP.pp ppt) lhs op
           (Util.pp_list ~sep:" & " ppf)
           rhs)
     | Data _ -> failwith "cannot print `data` to TPTP"
@@ -1078,7 +1080,9 @@ let scan_stmt_for_defined_cst (st : (clause, Term.t, Type.t) t) : unit =
         ())
       ids_and_levels
   | Rewrite d ->
-    let proof = as_proof_c st in
+    (* the clauses of the rule, as a formula derived from the input statement *)
+    let form = Proof.Result.to_form (Proof.S.result (as_proof_c st)) in
+    let proof = Proof.S.mk_f st.proof form in
     define_rw_rule ~proof (conv_rule ~proof d)
   | _ -> ()
 
