@@ -164,7 +164,8 @@ module Src = struct
       let file = src.file in
       (match src.name with
       | None -> Format.fprintf out "file('%s')" file
-      | Some name -> Format.fprintf out "file(@['%s',@ '%s'@])" file name)
+      | Some name ->
+        Format.fprintf out "file(@['%s',@ %a@])" file Util.pp_str_tstp name)
 
   let pp out src =
     match view src with

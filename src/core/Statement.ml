@@ -891,6 +891,13 @@ module TPTP = struct
         fpf out "![@[%a@]]:@ " (Util.pp_list pp_typedvar) l
     in
     let pp_name = Util.pp_str_tstp in
+    (* the source of a statement that was read from a file *)
+    let pp_src out st =
+      match Proof.Step.src st.proof with
+      | Some ({ Proof.src_view = Proof.From_file _; _ } as src) ->
+        fpf out ",@ %a" Proof.Src.pp_tstp src
+      | _ -> ()
+    in
     (* print a single definition as an axiom *)
     let pp_def_axiom out d =
       let pp_args out = function
@@ -921,15 +928,17 @@ module TPTP = struct
     | TyDecl (id, ty) -> pp_decl out (id, ty)
     | Assert f ->
       let role = "axiom" in
-      fpf out "@[<2>thf(%a, %s,@ (@[%a@]))@]." pp_name name role ppf f
+      fpf out "@[<2>thf(%a, %s,@ (@[%a@])%a)@]." pp_name name role ppf f pp_src
+        st
     | Lemma l ->
       let role = "lemma" in
-      fpf out "@[<2>thf(%a, %s,@ (@[%a@]))@]." pp_name name role
+      fpf out "@[<2>thf(%a, %s,@ (@[%a@])%a)@]." pp_name name role
         (Util.pp_list ~sep:" & " ppf)
-        l
+        l pp_src st
     | Goal f ->
       let role = "conjecture" in
-      fpf out "@[<2>thf(%a, %s,@ (@[%a@]))@]." pp_name name role ppf f
+      fpf out "@[<2>thf(%a, %s,@ (@[%a@])%a)@]." pp_name name role ppf f pp_src
+        st
     | NegatedGoal (_, l) ->
       let role = "negated_conjecture" in
       let parents =
@@ -956,24 +965,24 @@ module TPTP = struct
     | Rewrite d ->
       (match d with
       | Def_term { id; args; rhs; _ } ->
-        fpf out "@[<2>thf(%a, axiom,((@ %a %s %a) =@ (@[%a@])))@]." pp_name name
-          ID.pp_tstp id
+        fpf out "@[<2>thf(%a, axiom,((@ %a %s %a) =@ (@[%a@]))%a)@]." pp_name
+          name ID.pp_tstp id
           (if CCList.is_empty args then
              ""
            else
              "@")
           (Util.pp_list ~sep:"@ " ppt)
-          args ppt rhs
+          args ppt rhs pp_src st
       | Def_form { lhs; rhs; polarity = pol; _ } ->
         let op =
           match pol with
           | `Equiv -> "="
           | `Imply -> "=>"
         in
-        fpf out "@[<2>thf(%a, axiom,@ %a %s@ (@[%a@]))@]." pp_name name
+        fpf out "@[<2>thf(%a, axiom,@ %a %s@ (@[%a@])%a)@]." pp_name name
           (SLiteral.TPTP.pp ppt) lhs op
           (Util.pp_list ~sep:" & " ppf)
-          rhs)
+          rhs pp_src st)
     | Data _ -> failwith "cannot print `data` to TPTP"
 
   let to_string ppf ppt ppty = CCFormat.to_string (pp ppf ppt ppty)
