@@ -260,7 +260,9 @@ module Kind = struct
       assert (parents = []);
       Format.fprintf out "trivial([status(thm)])"
     | By_def _ -> Format.fprintf out "by_def([status(thm)])"
-    | Define _ -> Format.fprintf out "define([status(thm)])"
+    | Define _ ->
+      Format.fprintf out "introduced(@[definition,@ [],@ [@[%a@]]@])" pp_parents
+        parents
 end
 
 module Result = struct
