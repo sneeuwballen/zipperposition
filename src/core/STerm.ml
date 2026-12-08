@@ -633,7 +633,11 @@ end
 (** {2 ZF} *)
 
 module ZF = struct
-  let pp_id = TPTP.pp_id
+  let pp_id out s =
+    if Util.zf_needs_escaping s then
+      CCFormat.fprintf out "'%s'" s
+    else
+      CCFormat.string out s
 
   let rec pp out t =
     match t.term with

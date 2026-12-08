@@ -294,7 +294,7 @@ let pp_list0 ?(sep = " ") pp_x out = function
   | [] -> ()
   | l -> Format.fprintf out " %a" (pp_list ~sep pp_x) l
 
-let tstp_needs_escaping s =
+let zf_needs_escaping s =
   assert (s <> "");
   match s.[0] with
   | 'a' .. 'z' | 'A' .. 'Z' ->
@@ -305,6 +305,13 @@ let tstp_needs_escaping s =
       s
   | _ -> true
 
+let tstp_needs_escaping s =
+  zf_needs_escaping s
+  ||
+  match s.[0] with
+  | 'A' .. 'Z' -> true (* without quotes, TPTP reads a variable *)
+  | _ -> false
+
 let pp_str_tstp out s =
   CCFormat.string out
     (if tstp_needs_escaping s then
@@ -312,7 +319,12 @@ let pp_str_tstp out s =
      else
        s)
 
-let pp_var_tstp out s = pp_str_tstp out (CCString.capitalize_ascii s)
+let pp_var_tstp out s =
+  let s = CCString.capitalize_ascii s in
+  if zf_needs_escaping s then
+    pp_str_tstp out s
+  else
+    CCFormat.string out s
 
 let ord_option c o1 o2 =
   match o1, o2 with

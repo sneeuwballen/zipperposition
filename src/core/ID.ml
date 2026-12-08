@@ -75,7 +75,11 @@ let pp_tstp out id =
   else
     CCFormat.string out id.name
 
-let pp_zf = pp_tstp
+let pp_zf out id =
+  if Util.zf_needs_escaping id.name then
+    CCFormat.fprintf out "'%s'" id.name
+  else
+    CCFormat.string out id.name
 
 let gensym =
   let r = ref 0 in

@@ -173,6 +173,9 @@ val pp_list0 : ?sep:string -> 'a CCFormat.printer -> 'a list CCFormat.printer
 (** Print a list with a whitespace in front if it's non empty, or does nothing
     if the list is empty Default separator is " " *)
 
+val zf_needs_escaping : string -> bool
+(** Is this name a proper ZF identifier, or does it need ' ' around it? *)
+
 val tstp_needs_escaping : string -> bool
 (** Is this name a proper TSTP identifier, or does it need ' ' around it? *)
 
