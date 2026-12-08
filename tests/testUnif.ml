@@ -75,6 +75,9 @@ let () =
        \     val a_poly : pi a. a -> a.\n\
        \     val f_poly : pi a b. (a -> b) -> (a -> b) -> a.\n\
        \     val sk : term -> term.\n\
+       \     val first_number : int.\n\
+       \     val second_number : int.\n\
+       \     val unary : int -> term.\n\
        \   ");
   ()
 
@@ -539,7 +542,37 @@ let reg_stack_overflow =
         Alcotest.failf "not eq";
       () )
 
-let suite_unif2 = [ reg_matching1; reg_stack_overflow; reg_unif_makes_eq ]
+module JPF = JPFull.Make (struct
+  let st =
+    Flex_state.empty
+    |> Flex_state.add PragUnifParams.k_max_inferences (-1)
+    |> Flex_state.add PragUnifParams.k_try_lfho true
+    |> Flex_state.add PragUnifParams.k_sort_constraints false
+end)
+
+(* [Unif.FO] leaves [first_number =?= second_number] unsolved; the LFHO
+   shortcut must not return its substitution as a unifier *)
+let reg_lfho_unsolved_pairs =
+  ( "regression lfho unsolved pairs",
+    `Quick,
+    fun () ->
+      let t1 = pterm "unary first_number"
+      and t2 = pterm "unary second_number" in
+      let unifiers =
+        JPF.unify_scoped (t1, 0) (t2, 1) |> OSeq.filter_map CCFun.id
+      in
+      if not (OSeq.is_empty unifiers) then
+        Alcotest.failf "@[<hv>`%a`@ and `%a`@ should not unify@]" T.ZF.pp t1
+          T.ZF.pp t2 )
+
+let suite_unif2 =
+  [
+    reg_matching1;
+    reg_stack_overflow;
+    reg_unif_makes_eq;
+    reg_lfho_unsolved_pairs;
+  ]
+
 let suite = suite_unif1 @ suite_unif2
 
 (** {2 Properties} *)
