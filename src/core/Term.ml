@@ -1249,7 +1249,7 @@ module TPTP = struct
     and pp_enclosed out t =
       if Type.is_tType (ty t) then (
         let ty = Type.of_term_unsafe (t :> T.t) in
-        Format.printf "(@[%a@])" (Type.TPTP.pp_ho ~depth:!depth) ty
+        Format.fprintf out "(@[%a@])" (Type.TPTP.pp_ho ~depth:!depth) ty
       ) else (
         match view t with
         | App _ | AppBuiltin _ -> Format.fprintf out "(@[%a@])" pp_rec t
