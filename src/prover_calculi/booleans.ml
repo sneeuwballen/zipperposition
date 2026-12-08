@@ -126,8 +126,18 @@ module Make (E : Env.S) : S with module Env = E = struct
     assert (Type.equal (T.ty var) (T.ty trigger));
 
     let cl_sc, trig_sc = 0, 1 in
+    (* The types of [var] and [trigger] are the same expression, but [var]
+       lives in scope [cl_sc] and [trigger] in scope [trig_sc], so their type
+       variables are different variables. Unifying the two types identifies
+       the type variables of [trigger] with those of [var]; without this the
+       instance is ill-typed. *)
+    let ty_subst =
+      Unif.Ty.unify_syn ~subst:Subst.empty
+        (T.ty var, cl_sc)
+        (T.ty trigger, trig_sc)
+    in
     let subst =
-      Subst.FO.bind' Subst.empty (T.as_var_exn var, cl_sc) (trigger, trig_sc)
+      Subst.FO.bind' ty_subst (T.as_var_exn var, cl_sc) (trigger, trig_sc)
     in
     let renaming = Subst.Renaming.create () in
     let expand_quant = not @@ Env.flex_get Combinators.k_enable_combinators in
