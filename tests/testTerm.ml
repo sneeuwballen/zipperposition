@@ -170,6 +170,28 @@ let test_polymorphic_app =
       Alcotest.(check ty_test) "polyapp" (Term.ty result) ty;
       () )
 
+let test_common_contexts_poly =
+  ( "common contexts of a polymorphic symbol",
+    `Quick,
+    fun () ->
+      (* default : Π α. α *)
+      let alpha = HVar.make ~ty:Type.tType 0 in
+      let default =
+        Term.const
+          ~ty:(Type.forall_fvars [ alpha ] (Type.var alpha))
+          (ID.make "default")
+      in
+      let item = Term.const ~ty (ID.make "item") in
+      (* [default ty] and [default (ty → ty) item] have the type [ty], with
+         one and with two arguments *)
+      let t1 = Term.app default [ ty_t ] in
+      let t2 = Term.app default [ Term.of_ty Type.([ ty ] ==> ty); item ] in
+      Alcotest.(check ty_test) "same type" (Term.ty t1) (Term.ty t2);
+      Alcotest.(check int)
+        "no common context" 0
+        (Iter.length (T.Seq.common_contexts t1 t2));
+      () )
+
 let test_eta_reduce =
   ( "eta reduce",
     `Quick,
@@ -298,6 +320,7 @@ let suite : unit Alcotest.test_case list =
     test_whnf2;
     test_patterns;
     test_polymorphic_app;
+    test_common_contexts_poly;
     test_eta_reduce;
     test_eta_expand;
     test_covers;
