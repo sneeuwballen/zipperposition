@@ -68,7 +68,7 @@ and conv_step st p =
       let local_intros = Var.Subst.to_list !local_intros |> List.rev_map snd in
       LLProof.inference ~intros ~local_intros ~tags (T.rename_all_vars res)
         (Proof.Rule.name rule) parents
-    | Proof.Esa rule ->
+    | Proof.Esa rule | Proof.Cth rule ->
       let l =
         List.map
           (function

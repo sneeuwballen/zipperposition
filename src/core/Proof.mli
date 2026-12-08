@@ -24,6 +24,7 @@ type kind =
   | Inference of rule * tag list
   | Simplification of rule * tag list
   | Esa of rule
+  | Cth of rule  (** the negation of the result follows from the parents *)
   | Trivial  (** trivial, or trivial within theories *)
   | Define of ID.t * source  (** definition *)
   | By_def of ID.t  (** following from the def of ID *)
@@ -239,6 +240,7 @@ module Step : sig
 
   val simp : ?infos:infos -> ?tags:tag list -> rule:rule -> parent list -> t
   val esa : ?infos:infos -> rule:rule -> parent list -> t
+  val cth : ?infos:infos -> rule:rule -> parent list -> t
   val to_attrs : t -> UntypedAST.attrs
   val is_inference : t -> bool
   val is_simpl : ?name:String.t option -> step -> bool
@@ -252,7 +254,7 @@ module Step : sig
   (** The statement comes from the negation of a goal in some file *)
 
   val rule : t -> rule option
-  (** Rule name for Esa/Simplification/Inference steps *)
+  (** Rule name for Esa/Cth/Simplification/Inference steps *)
 
   val distance_to_goal : t -> int option
   (** [distance_to_conjecture p] returns [None] if [p] has no ancestor that is a

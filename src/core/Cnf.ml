@@ -1173,7 +1173,7 @@ let proof_cnf stmt =
   Proof.Step.esa ~rule:rule_cnf [ Stmt.as_proof_i stmt |> Proof.Parent.from ]
 
 let proof_neg stmt =
-  Proof.Step.esa ~rule:rule_neg [ Stmt.as_proof_i stmt |> Proof.Parent.from ]
+  Proof.Step.cth ~rule:rule_neg [ Stmt.as_proof_i stmt |> Proof.Parent.from ]
 
 (* Transform the clauses into proper CNF; returns a list of clauses *)
 let cnf_of_iter ~ctx ?(opts = []) (seq : Stmt.input_t Iter.t) : _ CCVector.t =

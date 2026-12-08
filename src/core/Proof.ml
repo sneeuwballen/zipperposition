@@ -26,6 +26,7 @@ type kind =
   | Inference of rule * tag list
   | Simplification of rule * tag list
   | Esa of rule
+  | Cth of rule  (** the negation of the result follows from the parents *)
   | Trivial  (** trivial, or trivial within theories *)
   | Define of ID.t * source  (** definition *)
   | By_def of ID.t  (** following from the def of ID *)
@@ -233,7 +234,7 @@ module Kind = struct
       Format.fprintf out "inf %a%a" Rule.pp rule pp_tags tags
     | Simplification (rule, tags) ->
       Format.fprintf out "simp %a%a" Rule.pp rule pp_tags tags
-    | Esa rule -> Format.fprintf out "esa %a" Rule.pp rule
+    | Esa rule | Cth rule -> Format.fprintf out "esa %a" Rule.pp rule
     | Trivial -> CCFormat.string out "trivial"
     | By_def id -> Format.fprintf out "by_def(%a)" ID.pp id
     | Define (id, src) ->
@@ -255,6 +256,7 @@ module Kind = struct
     | Inference (rule, _) | Simplification (rule, _) ->
       pp_step "thm" out (rule, parents)
     | Esa rule -> pp_step "esa" out (rule, parents)
+    | Cth rule -> pp_step "cth" out (rule, parents)
     | Intro (_, R_lemma) -> Format.fprintf out "lemma"
     | Trivial ->
       assert (parents = []);
@@ -387,7 +389,8 @@ module Step = struct
   let src p =
     match p.kind with
     | Intro (src, _) | Define (_, src) -> Some src
-    | Trivial | By_def _ | Esa _ | Inference _ | Simplification _ -> None
+    | Trivial | By_def _ | Esa _ | Cth _ | Inference _ | Simplification _ ->
+      None
 
   let to_attrs p =
     match src p with
@@ -397,7 +400,8 @@ module Step = struct
   let rule p =
     match p.kind with
     | Intro _ | Trivial | By_def _ | Define _ -> None
-    | Esa rule | Simplification (rule, _) | Inference (rule, _) -> Some rule
+    | Esa rule | Cth rule | Simplification (rule, _) | Inference (rule, _) ->
+      Some rule
 
   let is_assert p =
     match p.kind with
@@ -602,6 +606,7 @@ module Step = struct
     step_ ?infos (Simplification (rule, tags)) parents
 
   let esa ?infos ~rule parents = step_ ?infos (Esa rule) parents
+  let cth ?infos ~rule parents = step_ ?infos (Cth rule) parents
 
   let pp_infos out = function
     | [] -> ()
@@ -626,7 +631,7 @@ module Step = struct
     | Define (id, src) ->
       Format.fprintf out "@[<2>define %a@ %a%a%a@]" ID.pp id Src.pp src
         pp_parents (parents step) pp_infos step.infos
-    | Inference _ | Simplification _ | Esa _ ->
+    | Inference _ | Simplification _ | Esa _ | Cth _ ->
       Format.fprintf out "@[<hv2>%a%a%a@]" Kind.pp (kind step) pp_parents
         (parents step) pp_infos step.infos
 end
@@ -908,7 +913,7 @@ module S = struct
         and info_status =
           match Step.kind (step p) with
           | Inference _ | Simplification _ -> [ mk_status "inference" ]
-          | Esa _ -> [ mk_status "equisatisfiable" ]
+          | Esa _ | Cth _ -> [ mk_status "equisatisfiable" ]
           | Intro (src, R_lemma) -> mk_status "lemma" :: Src.to_attrs src
           | Intro (src, R_goal) -> mk_status "goal" :: Src.to_attrs src
           | Intro (src, R_assert) -> mk_status "assert" :: Src.to_attrs src
