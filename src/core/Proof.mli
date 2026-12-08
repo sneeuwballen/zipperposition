@@ -165,7 +165,7 @@ module Result : sig
     pp_in:(Output_format.t -> 'a CCFormat.printer) ->
     ?name:('a -> string) ->
     ?is_stmt:bool ->
-    ?is_dead_cl:(unit -> bool) ->
+    ?is_dead_cl:('a -> bool) ->
     ?flavor:('a -> flavor) ->
     unit ->
     'a tc

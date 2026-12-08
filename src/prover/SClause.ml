@@ -173,7 +173,7 @@ let to_s_form_subst ~ctx subst c : _ * _ Var.Subst.t =
   in
   f, inst_subst
 
-let proof_tc cl =
+let proof_tc =
   Proof.Result.make_tc
     ~of_exn:(function
       | E_proof c -> Some c
@@ -189,10 +189,9 @@ let proof_tc cl =
       else
         `Vanilla)
     ~to_form:(fun ~ctx c -> to_s_form ~allow_free_db:true ~ctx c)
-    ~is_dead_cl:(fun () -> is_redundant cl)
-    ~to_form_subst:to_s_form_subst
+    ~is_dead_cl:is_redundant ~to_form_subst:to_s_form_subst
     ~name:(fun cl -> "zip_derived_cl" ^ CCInt.to_string cl.id)
     ~pp_in ()
 
-let mk_proof_res cl = Proof.Result.make (proof_tc cl) cl
+let mk_proof_res = Proof.Result.make proof_tc
 let adapt p c = Proof.S.adapt p (mk_proof_res c)

@@ -67,7 +67,7 @@ type 'a result_tc = {
   res_to_exn: 'a -> exn;
   res_compare: 'a -> 'a -> int;
   res_is_stmt: bool;
-  res_is_dead_cl: unit -> bool;
+  res_is_dead_cl: 'a -> bool;
   res_pp_in: Output_format.t -> 'a CCFormat.printer;
   res_to_form: ctx:Term.Conv.ctx -> 'a -> TypedSTerm.Form.t;
   res_to_form_subst:
@@ -325,7 +325,7 @@ module Result = struct
 
   let make_tc (type a) ~of_exn ~to_exn ~compare ~to_form
       ?(to_form_subst = fun ~ctx:_ _ _ -> assert false) ~pp_in ?name
-      ?(is_stmt = false) ?(is_dead_cl = fun () -> false)
+      ?(is_stmt = false) ?(is_dead_cl = fun _ -> false)
       ?(flavor = fun _ -> `Vanilla) () : a result_tc =
     let id = CCRef.incr_then_get n_ in
     {
@@ -365,7 +365,11 @@ module Result = struct
 
   let of_form = make form_tc
   let is_stmt (Res (r, _)) = r.res_is_stmt
-  let is_dead_cl (Res (r, _)) = r.res_is_dead_cl
+
+  let is_dead_cl (Res (r, x)) () =
+    match r.res_of_exn x with
+    | None -> assert false
+    | Some x -> r.res_is_dead_cl x
 end
 
 let pp_parent out = function
