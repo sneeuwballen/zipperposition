@@ -308,7 +308,7 @@ let tstp_needs_escaping s =
 let pp_str_tstp out s =
   CCFormat.string out
     (if tstp_needs_escaping s then
-       "'" ^ String.escaped s ^ "'"
+       "'" ^ s ^ "'"
      else
        s)
 
