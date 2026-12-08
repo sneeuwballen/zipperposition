@@ -814,7 +814,6 @@ module S = struct
         decls
     in
 
-    (* Format.fprintf out "@[<v>"; *)
     let constants = ref F.Set.empty in
     let has_comb = ref false in
     let types = ref ID.Set.empty in
@@ -854,6 +853,7 @@ module S = struct
 
     if !has_comb then declare_combinators ();
 
+    Format.fprintf out "@[<v>";
     traverse ~order:`DFS proof (fun p ->
         let p_name = name ~namespace p in
         let parents =
