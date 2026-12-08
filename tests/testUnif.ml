@@ -539,7 +539,44 @@ let reg_stack_overflow =
         Alcotest.failf "not eq";
       () )
 
-let suite_unif2 = [ reg_matching1; reg_stack_overflow; reg_unif_makes_eq ]
+let reg_pattern_unif_head_var_of_type_var =
+  ( "reg_pattern_unif_head_var_of_type_var",
+    `Quick,
+    fun () ->
+      let item = Type.term in
+      let alpha = Type.var (HVar.make ~ty:Type.tType 0) in
+      let wrap = T.const ~ty:Type.([ item ] ==> item) (ID.make "wrap") in
+      let unary_item = T.var (HVar.make ~ty:Type.([ item ] ==> item) 1) in
+      let unary_alpha = T.var (HVar.make ~ty:Type.([ alpha ] ==> item) 2) in
+      (* The two terms are the bodies of two functions whose binder has
+         been removed. Its bound variable x has the type item in the left
+         term and alpha in the right term, and the substitution that is
+         passed binds alpha to item. *)
+      (* left := Unary_item x *)
+      let left = T.app unary_item [ T.bvar ~ty:item 0 ] in
+      (* right := wrap (Unary_alpha x) *)
+      let right = T.app wrap [ T.app unary_alpha [ T.bvar ~ty:alpha 0 ] ] in
+      let subst =
+        Unif_subst.of_subst (Unif.Ty.unify_syn (alpha, 0) (item, 0))
+      in
+      (* Unary_item := fun (x:item). wrap (Unary_alpha x) *)
+      let unifier =
+        Unif_subst.subst (PatternUnif.unify_scoped ~subst (left, 0) (right, 0))
+      in
+      let instance t =
+        S.FO.apply S.Renaming.none unifier (t, 0) |> Lambda.snf
+      in
+      Alcotest.(check t_test)
+        "instances of the two terms" (instance left) (instance right) )
+
+let suite_unif2 =
+  [
+    reg_matching1;
+    reg_stack_overflow;
+    reg_unif_makes_eq;
+    reg_pattern_unif_head_var_of_type_var;
+  ]
+
 let suite = suite_unif1 @ suite_unif2
 
 (** {2 Properties} *)
