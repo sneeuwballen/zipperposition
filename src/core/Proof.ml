@@ -220,7 +220,7 @@ module Kind = struct
   type t = kind
 
   let pp_parent_ out = function
-    | `Name s -> Format.fprintf out "%s" s
+    | `Name s -> Util.pp_str_tstp out s
     | `Theory s -> Format.fprintf out "theory(%s)" s
 
   let pp out k =
@@ -686,7 +686,7 @@ module S = struct
     | None ->
       (try Tbl.find namespace p
        with Not_found ->
-         let s = Printf.sprintf "'%d'" (Tbl.length namespace) in
+         let s = Printf.sprintf "%d" (Tbl.length namespace) in
          Tbl.add namespace p s;
          s)
 
@@ -874,8 +874,8 @@ module S = struct
         if Result.is_stmt (result p) then
           Format.fprintf out "%a@," (Result.pp_in Output_format.tptp) (result p)
         else
-          Format.fprintf out "thf(@[%s, %s,@ (@[%a@]),@ @[%a@]%a@]).@," p_name
-            role
+          Format.fprintf out "thf(@[%a, %s,@ (@[%a@]),@ @[%a@]%a@]).@,"
+            Util.pp_str_tstp p_name role
             (Result.pp_in Output_format.tptp)
             (result p) Kind.pp_tstp
             (Step.kind @@ step p, parents)
@@ -887,6 +887,12 @@ module S = struct
     let module UA = UntypedAST.A in
     Format.fprintf out "@[<v>";
     let namespace = Tbl.create 8 in
+    (* a name created by [name] is a number: in ZF it needs quotes *)
+    let name ~namespace p =
+      match Result.name (result p) with
+      | Some s -> s
+      | None -> "'" ^ name ~namespace p ^ "'"
+    in
     traverse ~order:`DFS proof (fun p ->
         let p_name = name ~namespace p in
         let parents =
