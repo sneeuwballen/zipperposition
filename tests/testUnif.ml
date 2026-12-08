@@ -539,7 +539,44 @@ let reg_stack_overflow =
         Alcotest.failf "not eq";
       () )
 
-let suite_unif2 = [ reg_matching1; reg_stack_overflow; reg_unif_makes_eq ]
+(* The bound variables of the pattern have a type variable as their type. *)
+let reg_match_bound_vars_of_type_var =
+  ( "reg_match_bound_vars_of_type_var",
+    `Quick,
+    fun () ->
+      let item = Type.term in
+      let alpha = Type.var (HVar.make ~ty:Type.tType 0) in
+      let binary = T.var (HVar.make ~ty:Type.([ alpha; alpha ] ==> item) 1) in
+      let ternary =
+        T.const ~ty:Type.([ item; item; item ] ==> item) (ID.make "ternary")
+      in
+      (* pattern := fun (x:alpha) (y:alpha). Binary y x *)
+      let pattern =
+        T.fun_l [ alpha; alpha ]
+          (T.app binary [ T.bvar ~ty:alpha 0; T.bvar ~ty:alpha 1 ])
+      in
+      (* subject := fun (x:item) (y:item). ternary y y x *)
+      let subject =
+        T.fun_l [ item; item ]
+          (T.app ternary
+             [ T.bvar ~ty:item 0; T.bvar ~ty:item 0; T.bvar ~ty:item 1 ])
+      in
+      (* alpha := item,  Binary := fun (y:item) (x:item). ternary y y x *)
+      let subst = Unif.FO.matching ~pattern:(pattern, 0) (subject, 1) in
+      let instance =
+        S.FO.apply S.Renaming.none subst (pattern, 0)
+        |> Lambda.snf |> Lambda.eta_reduce
+      in
+      Alcotest.(check t_test) "instance of the pattern" subject instance )
+
+let suite_unif2 =
+  [
+    reg_matching1;
+    reg_stack_overflow;
+    reg_unif_makes_eq;
+    reg_match_bound_vars_of_type_var;
+  ]
+
 let suite = suite_unif1 @ suite_unif2
 
 (** {2 Properties} *)
