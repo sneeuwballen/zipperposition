@@ -777,12 +777,26 @@ module S = struct
     let conv_ty ty = Type.Conv.of_simple_term_exn ctx ty in
 
     let namespace = Tbl.create 8 in
+    (* the names of the entries: a type declaration must not take one of them *)
+    let entry_names = Hashtbl.create 64 in
+    traverse ~order:`DFS proof (fun p ->
+        CCOpt.iter
+          (fun s -> Hashtbl.replace entry_names s ())
+          (Result.name (result p)));
+    let rec tydecl_name s =
+      if Hashtbl.mem entry_names s then
+        tydecl_name (s ^ "_type")
+      else (
+        Hashtbl.add entry_names s ();
+        s
+      )
+    in
     let already_defined = ref ID.Set.empty in
     let tydecl_out out hd ty =
       if not (ID.Set.mem hd !already_defined) then (
         Format.fprintf out "thf(@[@[%a@], type, @[%a@]: @[%a@]@]).@."
           Util.pp_str_tstp
-          (ID.name hd ^ "_type")
+          (tydecl_name (ID.name hd ^ "_type"))
           Util.pp_str_tstp (ID.name hd) (Type.TPTP.pp_ho ~depth:0) (conv_ty ty);
         already_defined := ID.Set.add hd !already_defined
       )
@@ -808,7 +822,8 @@ module S = struct
       List.iter
         (fun (comb, name, decl) ->
           Format.fprintf out "thf(@[@[%a@], type, @[%s@]: @[%s@]@]).@."
-            Util.pp_str_tstp (name ^ "_type")
+            Util.pp_str_tstp
+            (tydecl_name (name ^ "_type"))
             (Builtin.TPTP.to_string comb)
             decl)
         decls
