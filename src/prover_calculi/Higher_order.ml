@@ -2842,11 +2842,12 @@ let st_contains_ho (st : (_, _, _) Statement.t) : bool =
     let n_ty_vars, args, _ = Type.open_poly_fun ty in
     List.exists Type.contains_prop args
   in
-  (* is there a HO variable? Any variable with a type that is
-     Prop or just not an atomic type is. *)
+  (* a variable of this type is HO: the type is Prop or just not atomic *)
+  let is_ho_var_ty ty = is_non_atomic_ty ty || Type.contains_prop ty in
+  (* is there a HO variable? *)
   let has_ho_var () =
     Statement.Seq.terms st |> Iter.flat_map T.Seq.vars |> Iter.map HVar.ty
-    |> Iter.exists (fun ty -> is_non_atomic_ty ty || Type.contains_prop ty)
+    |> Iter.exists is_ho_var_ty
   (* is there a HO symbol?
      means the symbol has a higher-order, or contains Prop in a sub-position
      of an argument. *)
@@ -2862,8 +2863,29 @@ let st_contains_ho (st : (_, _, _) Statement.t) : bool =
                   T.is_ho_at_root t || T.is_ho_at_root u
                   || is_non_atomic_ty (T.ty t)
                 | _ -> false))
+  (* is there a HO subterm?
+     means a lambda-abstraction or an argument that is a function
+     (e.g. the [p] of [ForallConst p]). A quantifier [∀x. body] is the term
+     [ForallConst (λx. body)], which contains a lambda-abstraction. It is
+     counted as HO only if a variable of the type of [x] would be HO or the
+     body is HO. *)
+  and has_ho_subterm () =
+    let rec is_ho t =
+      match T.view t with
+      | T.Fun _ -> true
+      | T.AppBuiltin ((Builtin.ForallConst | Builtin.ExistsConst), [ _; body ])
+        when T.is_fun body ->
+        let ty_vars, body = T.open_fun body in
+        List.exists is_ho_var_ty ty_vars || is_ho body
+      | T.AppBuiltin (_, l) -> List.exists is_ho_arg l
+      | T.App (f, l) -> is_ho f || List.exists is_ho_arg l
+      | T.Var _ | T.DB _ | T.Const _ -> false
+    and is_ho_arg t =
+      (not (T.is_type t)) && (Type.is_fun (T.ty t) || is_ho t)
+    in
+    Statement.Seq.terms st |> Iter.exists is_ho
   in
-  has_ho_sym () || has_ho_var () || has_ho_eq ()
+  has_ho_sym () || has_ho_var () || has_ho_eq () || has_ho_subterm ()
 
 let _ext_pos = ref true
 let _ext_pos_all_lits = ref false
