@@ -2451,12 +2451,15 @@ let eager_cases_near stms =
   in
 
   let module T = TypedSTerm in
-  let find_fool_subterm ?(free_vars = Var.Set.empty) p =
-    let rec aux ~top p =
+  let find_fool_subterm p =
+    (* [bound]: the variables of the λ-abstractions that the search has
+       entered. The case distinction is made outside of these λ-abstractions,
+       so the returned subterm must not contain these variables. *)
+    let rec aux ~top ~bound p =
       let p_ty = T.ty_exn p in
 
       let no_leaky_variables t =
-        Var.Set.intersection_empty (T.free_vars_set t) free_vars
+        Var.Set.intersection_empty (T.free_vars_set t) bound
       in
 
       let return p =
@@ -2484,7 +2487,7 @@ let eager_cases_near stms =
           (fun (body_t, body_f, s) ->
             assert (no_leaky_variables s);
             T.fun_l [ var ] body_t, T.fun_l [ var ] body_f, s)
-          (aux ~top:false body)
+          (aux ~top:false ~bound:(Var.Set.add bound var) body)
       | App (hd, args)
         when (not top) && T.Ty.is_prop p_ty && no_leaky_variables p ->
         return p
@@ -2493,24 +2496,24 @@ let eager_cases_near stms =
         CCOpt.map
           (fun (args_t, args_f, s) ->
             T.app_builtin ~ty:p_ty b args_t, T.app_builtin ~ty:p_ty b args_f, s)
-          (aux_l args)
+          (aux_l ~bound args)
       | App (hd, args) ->
         CCOpt.map
           (fun (args_t, args_f, s) ->
             T.app ~ty:p_ty hd args_t, T.app ~ty:p_ty hd args_f, s)
-          (aux_l args)
+          (aux_l ~bound args)
       | _ -> None
-    and aux_l = function
+    and aux_l ~bound = function
       | [] -> None
       | x :: xs ->
-        (match aux ~top:false x with
+        (match aux ~top:false ~bound x with
         | Some (x_t, x_f, s) -> Some (x_t :: xs, x_f :: xs, s)
         | None ->
-          (match aux_l xs with
+          (match aux_l ~bound xs with
           | Some (xs_t, xs_f, s) -> Some (x :: xs_t, x :: xs_f, s)
           | None -> None))
     in
-    let res = aux ~top:true p in
+    let res = aux ~top:true ~bound:Var.Set.empty p in
     res
   in
 
