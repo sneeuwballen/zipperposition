@@ -543,7 +543,13 @@ module Make (E : Env.S) : S with module Env = E = struct
                    let bodies =
                      List.map
                        (fun r ->
-                         Lambda.eta_reduce @@ Lambda.whnf (T.app f [ r ]))
+                         let body =
+                           Lambda.eta_reduce @@ Lambda.whnf (T.app f [ r ])
+                         in
+                         if sign then
+                           body
+                         else
+                           T.Form.not_ body)
                        repls
                    in
                    return acc
