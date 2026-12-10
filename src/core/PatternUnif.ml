@@ -145,8 +145,10 @@ let norm_deref s u =
   with PolymorphismDetected -> nfapply s u
 
 let norm subst scope t =
+  (* The type of the head contains the types of the arguments, and
+     build_term visits the arguments one by one. *)
   let t =
-    if Type.is_ground (T.ty t) then
+    if Type.is_ground (T.ty t) && Type.is_ground (T.ty (T.head_term t)) then
       t
     else
       S.apply subst (t, scope)
