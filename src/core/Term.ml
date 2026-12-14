@@ -469,31 +469,26 @@ module Seq = struct
            | _ -> None)
 
   let common_contexts a b k =
-    let common_arg xs ys =
-      let rec aux acc xs ys =
-        match xs with
-        | x :: xs' ->
-          (match ys with
-          | y :: ys' ->
-            if (not (equal x y)) && CCOpt.is_none acc then
-              aux (Some (x, y)) xs' ys'
-            else if equal x y then
-              aux acc xs' ys'
-            else
-              None
-          | _ -> assert false)
-        | _ ->
-          assert (CCList.is_empty ys);
-          acc
-      in
-      aux None xs ys
+    (* for two lists of the same length: the only pair of differing arguments,
+       [None] if none or several differ *)
+    let rec single_difference xs ys =
+      match xs, ys with
+      | x :: xs, y :: ys when equal x y -> single_difference xs ys
+      | x :: xs, y :: ys when List.for_all2 equal xs ys -> Some (x, y)
+      | _ -> None
     in
 
     let rec aux a b =
       match view a, view b with
-      | App (hda, argsa), App (hdb, argsb) when Type.equal (ty a) (ty b) ->
-        if is_const hda && equal hda hdb then (
-          match common_arg argsa argsb with
+      | App (f, _), App (g, _)
+        when Type.equal (ty a) (ty b) && is_const f && equal f g ->
+        (* [as_app_mono] leaves the type arguments on the head *)
+        let hda, argsa = as_app_mono a and hdb, argsb = as_app_mono b in
+        (* for terms with the same head to have a common context they need
+           to have the same type arguments *)
+        if equal hda hdb then (
+          assert (List.length argsa = List.length argsb);
+          match single_difference argsa argsb with
           | Some (a, b) ->
             k (a, b);
             aux a b

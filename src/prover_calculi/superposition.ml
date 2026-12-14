@@ -3152,7 +3152,8 @@ module Make (Env : Env.S) : S with module Env = Env = struct
             | None ->
               (match T.view s, T.view t with
               | T.App (hd_s, args_s), T.App (hd_t, args_t)
-                when T.is_const hd_s && T.equal hd_s hd_t ->
+                when T.is_const hd_s && T.equal hd_s hd_t
+                     && CCList.length args_s = CCList.length args_t ->
                 CCList.iter
                   (fun pair -> Queue.push pair tasks)
                   (List.combine args_s args_t)
