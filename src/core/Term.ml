@@ -469,6 +469,7 @@ module Seq = struct
            | _ -> None)
 
   let common_contexts a b k =
+    (* the only pair of differing arguments, [None] if none or several differ *)
     let common_arg xs ys =
       let rec aux acc xs ys =
         match xs, ys with
