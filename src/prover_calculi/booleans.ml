@@ -456,8 +456,7 @@ module Make (E : Env.S) : S with module Env = E = struct
     |> Iter.filter (fun (t, _) ->
            match T.view t with
            | T.AppBuiltin (hd, _) ->
-             List.mem hd
-               [ Builtin.Eq; Neq; Xor; Equiv; ForallConst; ExistsConst ]
+             List.mem hd [ Builtin.Eq; Neq; Xor; Equiv ]
              && Type.is_prop (T.ty t)
            | _ -> false)
     |> Iter.to_list
