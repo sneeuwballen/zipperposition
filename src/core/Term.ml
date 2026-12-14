@@ -480,21 +480,19 @@ module Seq = struct
 
     let rec aux a b =
       match view a, view b with
-      | App (hda, argsa), App (hdb, argsb) when Type.equal (ty a) (ty b) ->
-        if is_const hda && equal hda hdb then (
-          (* for terms with the same head to have a common context they need
-             to have the same type arguments *)
-          let tys_a, argsa = List.partition is_type argsa
-          and tys_b, argsb = List.partition is_type argsb in
-          if CCList.equal equal tys_a tys_b then (
-            (* same head, type and type arguments: same argument count *)
-            assert (List.length argsa = List.length argsb);
-            match single_difference argsa argsb with
-            | Some (a, b) ->
-              k (a, b);
-              aux a b
-            | None -> ()
-          )
+      | App (f, _), App (g, _)
+        when Type.equal (ty a) (ty b) && is_const f && equal f g ->
+        (* [as_app_mono] leaves the type arguments on the head *)
+        let hda, argsa = as_app_mono a and hdb, argsb = as_app_mono b in
+        (* for terms with the same head to have a common context they need
+           to have the same type arguments *)
+        if equal hda hdb then (
+          assert (List.length argsa = List.length argsb);
+          match single_difference argsa argsb with
+          | Some (a, b) ->
+            k (a, b);
+            aux a b
+          | None -> ()
         )
       | _ -> ()
     in
