@@ -2674,9 +2674,11 @@ module Make (E : Env.S) : S with module Env = E = struct
 
   let setup () =
     mk_diff_const ();
-    if not (Env.flex_get k_enabled) then
-      Util.debug ~section 1 "HO rules disabled"
-    else (
+    if not (Env.flex_get k_enabled) then (
+      Util.debug ~section 1 "HO rules disabled";
+      (* without the HO rules the calculus is not complete on a HO problem *)
+      if Env.flex_get k_some_ho then Env.Ctx.lost_completeness ()
+    ) else (
       Util.debug ~section 1 "setup HO rules";
       Env.Ctx.lost_completeness ();
 
