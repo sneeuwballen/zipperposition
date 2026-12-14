@@ -654,7 +654,7 @@ module Make (E : Env.S) : S with module Env = E = struct
                    L-resolvent computation*)
                let cc =
                  List.fold_left
-                   (fun acc lhs -> add_flat_resolvent ~cc (T.args lhs))
+                   (fun acc lhs -> add_flat_resolvent ~cc:acc (T.args lhs))
                    cc congruent
                in
                check_lit ~cc rest
