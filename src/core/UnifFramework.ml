@@ -419,7 +419,15 @@ module Make (P : PARAMETERS) = struct
       Flex_state.get_exn PUP.k_try_lfho P.flex_state
       && eligible_for_lfho s && eligible_for_lfho t
     then (
-      try OSeq.return (Some (Unif_subst.subst (Unif.FO.unify_full t0 t1)))
+      try
+        let us = Unif.FO.unify_full t0 t1 in
+        (* [Unif.FO] leaves pairs it cannot decide unsolved (e.g. two different
+           constants of type $int); its substitution alone is then no unifier.
+           Leave such problems to the full algorithm. *)
+        if Unif_subst.has_constr us then
+          OSeq.empty
+        else
+          OSeq.return (Some (Unif_subst.subst us))
       with Unif.Fail -> OSeq.empty
     ) else
       OSeq.empty
