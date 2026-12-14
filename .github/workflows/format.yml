@@ -13,5 +13,6 @@ jobs:
     container: ghcr.io/c-cube/c-cube-commmon/ci-doc-5.3:latest
     steps:
       - uses: actions/checkout@v6
+      - run: opam install -y ocamlformat.0.27.0
       - run: opam exec -- make fmt-check
 
