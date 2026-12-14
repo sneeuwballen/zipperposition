@@ -493,11 +493,18 @@ module Seq = struct
       match view a, view b with
       | App (hda, argsa), App (hdb, argsb) when Type.equal (ty a) (ty b) ->
         if is_const hda && equal hda hdb then (
-          match common_arg argsa argsb with
-          | Some (a, b) ->
-            k (a, b);
-            aux a b
-          | None -> ()
+          (* the type arguments of a polymorphic symbol decide how many other
+             arguments it has, so compare the others only if the type
+             arguments are equal *)
+          let tys_a, argsa = List.partition is_type argsa
+          and tys_b, argsb = List.partition is_type argsb in
+          if CCList.equal equal tys_a tys_b then (
+            match common_arg argsa argsb with
+            | Some (a, b) ->
+              k (a, b);
+              aux a b
+            | None -> ()
+          )
         )
       | _ -> ()
     in
