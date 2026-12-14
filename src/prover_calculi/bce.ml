@@ -494,8 +494,10 @@ module Make (E : Env.S) : S with module Env = E = struct
     let orig_cl = C.apply_subst ~renaming (orig_cl, sc_orig) Subst.empty in
     let partner = C.apply_subst ~renaming (partner, sc_partner) Subst.empty in
 
-    (* splitting into parts that have the same head and the opposite sign as the
-       literal in the original clause and the other ones  *)
+    (* splitting into parts that have the same head, equally many arguments and
+       the opposite sign as the literal in the original clause and the other
+       ones. A polymorphic head with other type arguments can have another
+       number of arguments; such a literal cannot be unified with ours *)
     let split_partner lhs sign partner =
       CCArray.foldi
         (fun (same_hds, others) idx lit ->
@@ -503,10 +505,10 @@ module Make (E : Env.S) : S with module Env = E = struct
           | L.Equation (lhs', _, _)
             when L.is_predicate_lit lit
                  && L.is_positivoid lit != sign
-                 &&
-                 match T.head lhs, T.head lhs' with
-                 | Some hd, Some hd' -> ID.equal hd hd'
-                 | _ -> false ->
+                 && (match T.head lhs, T.head lhs' with
+                    | Some hd, Some hd' -> ID.equal hd hd'
+                    | _ -> false)
+                 && List.length (T.args lhs) = List.length (T.args lhs') ->
             lhs' :: same_hds, others
           | _ -> same_hds, lit :: others)
         ([], []) (C.lits partner)
