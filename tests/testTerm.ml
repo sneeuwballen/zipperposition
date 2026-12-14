@@ -190,6 +190,21 @@ let test_common_contexts_poly =
       Alcotest.(check int)
         "no common context" 0
         (Iter.length (T.Seq.common_contexts t1 t2));
+      (* with equal type arguments the pairs are found, here at two depths *)
+      let wrap =
+        Term.const
+          ~ty:(Type.forall_fvars [ alpha ] Type.([ var alpha ] ==> var alpha))
+          (ID.make "wrap")
+      in
+      let wrapped t = Term.app wrap [ ty_t; t ] in
+      let other = Term.const ~ty (ID.make "other") in
+      Alcotest.(check (list (pair t_test t_test)))
+        "pairs at both depths"
+        [ wrapped item, wrapped other; item, other ]
+        (Iter.to_list
+           (T.Seq.common_contexts
+              (wrapped (wrapped item))
+              (wrapped (wrapped other))));
       () )
 
 let test_eta_reduce =
