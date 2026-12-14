@@ -470,20 +470,12 @@ module Seq = struct
 
   let common_contexts a b k =
     (* the only pair of differing arguments, [None] if none or several differ *)
-    let common_arg xs ys =
-      let rec aux acc xs ys =
-        match xs, ys with
-        | [], [] -> acc
-        | x :: xs', y :: ys' ->
-          if (not (equal x y)) && CCOpt.is_none acc then
-            aux (Some (x, y)) xs' ys'
-          else if equal x y then
-            aux acc xs' ys'
-          else
-            None
-        | _ -> assert false
-      in
-      aux None xs ys
+    let rec single_difference xs ys =
+      match xs, ys with
+      | x :: xs, y :: ys when equal x y -> single_difference xs ys
+      | x :: xs, y :: ys when List.for_all2 equal xs ys -> Some (x, y)
+      | [], [] | _ :: _, _ :: _ -> None
+      | _ -> assert false
     in
 
     let rec aux a b =
@@ -496,7 +488,7 @@ module Seq = struct
           let tys_a, argsa = List.partition is_type argsa
           and tys_b, argsb = List.partition is_type argsb in
           if CCList.equal equal tys_a tys_b then (
-            match common_arg argsa argsb with
+            match single_difference argsa argsb with
             | Some (a, b) ->
               k (a, b);
               aux a b
