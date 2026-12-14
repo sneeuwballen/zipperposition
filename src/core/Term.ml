@@ -482,9 +482,8 @@ module Seq = struct
       match view a, view b with
       | App (hda, argsa), App (hdb, argsb) when Type.equal (ty a) (ty b) ->
         if is_const hda && equal hda hdb then (
-          (* the type arguments of a polymorphic symbol decide how many other
-             arguments it has, so compare the others only if the type
-             arguments are equal *)
+          (* for terms with the same head to have a common context they need
+             to have the same type arguments *)
           let tys_a, argsa = List.partition is_type argsa
           and tys_b, argsb = List.partition is_type argsb in
           if CCList.equal equal tys_a tys_b then (
